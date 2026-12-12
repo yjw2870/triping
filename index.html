@@ -2,18 +2,20 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#007aff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="TripPin" />
+  <meta name="apple-mobile-web-app-title" content="Triping" />
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="" />
   <link id="pwaManifestLink" rel="manifest" href="" />
-  <title>TripPin · 아이폰 여행 장소 그룹 &amp; 카테고리 맵</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <title>Triping · 아이폰 여행 장소 그룹 &amp; 카테고리 맵</title>
   <style>
     /* =========================================================================
-       1. 자체 완결형 iOS 스타일 디자인 시스템 (외부 의존성 없음)
+       1. Triping iOS 스타일 디자인 시스템 (자체 완결형 + Leaflet 호환)
        ========================================================================= */
     :root {
       --bg-outer: #e5e5ea;
@@ -26,12 +28,10 @@
       --ios-blue: #007aff;
       --ios-blue-soft: rgba(0, 122, 255, 0.12);
       --ios-green: #16a34a;
-      --ios-green-soft: #dcfce7;
       --ios-red: #dc2626;
-      --ios-red-soft: #fee2e2;
       --border-hairline: rgba(15, 23, 42, 0.08);
       --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05);
-      --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.16);
+      --shadow-float: 0 10px 28px rgba(15, 23, 42, 0.18);
       --radius-xl: 24px;
       --radius-lg: 18px;
       --radius-md: 14px;
@@ -81,7 +81,7 @@
       }
       .iphone-frame {
         width: 412px;
-        height: min(850px, calc(100vh - 32px));
+        height: min(860px, calc(100vh - 32px));
         border-radius: 44px;
         box-shadow:
           0 28px 75px rgba(15, 23, 42, 0.22),
@@ -100,9 +100,9 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--text-primary);
-      background: rgba(242, 242, 247, 0.92);
+      background: rgba(242, 242, 247, 0.94);
       flex-shrink: 0;
-      z-index: 25;
+      z-index: 30;
       user-select: none;
     }
 
@@ -139,10 +139,10 @@
     /* 상단 헤더 */
     .top-header {
       padding: 6px 16px 12px;
-      background: rgba(242, 242, 247, 0.95);
+      background: rgba(242, 242, 247, 0.96);
       border-bottom: 1px solid var(--border-hairline);
       flex-shrink: 0;
-      z-index: 20;
+      z-index: 25;
     }
 
     .header-row {
@@ -152,9 +152,23 @@
       gap: 8px;
     }
 
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ios-blue);
+      background: var(--ios-blue-soft);
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 2px;
+    }
+
     .header-title {
       margin: 0;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text-primary);
@@ -266,7 +280,7 @@
 
     /* 요약 배너 */
     .hero-banner {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #ffffff;
       border-radius: var(--radius-xl);
       padding: 16px;
@@ -294,7 +308,7 @@
 
     .hero-sub-text {
       font-size: 12px;
-      color: #cbd5e1;
+      color: #dbeafe;
       margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
@@ -453,22 +467,50 @@
       font-weight: 800;
     }
 
-    /* 인터랙티브 벡터 맵 */
+    /* 인터랙티브 지도 컨테이너 (Leaflet + fallback) */
     .map-card {
       position: relative;
       width: 100%;
-      height: 270px;
+      height: 285px;
       border-radius: var(--radius-xl);
       overflow: hidden;
-      background: linear-gradient(180deg, #f5f7f3 0%, #e7efe9 100%);
-      border: 1px solid rgba(15, 23, 42, 0.1);
+      background: #e5ece6;
+      border: 1px solid rgba(15, 23, 42, 0.12);
       box-shadow: var(--shadow-card);
       margin-bottom: 10px;
-      touch-action: none;
       user-select: none;
     }
 
-    .map-viewport {
+    .leaflet-map-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .leaflet-map-host .leaflet-control-attribution {
+      font-size: 9px;
+      background: rgba(255, 255, 255, 0.78);
+      padding: 1px 5px;
+      border-radius: 6px 0 0 0;
+    }
+
+    .fallback-map-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      touch-action: none;
+    }
+
+    .fallback-map-layer.hidden {
+      display: none;
+    }
+
+    .fallback-map-viewport {
       width: 100%;
       height: 100%;
       position: relative;
@@ -480,7 +522,7 @@
       position: absolute;
       top: 10px;
       left: 10px;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(10px);
       padding: 5px 10px;
       border-radius: var(--radius-pill);
@@ -492,7 +534,11 @@
       align-items: center;
       gap: 6px;
       pointer-events: none;
-      z-index: 15;
+      z-index: 450;
+      max-width: calc(100% - 62px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .map-live-dot {
@@ -500,6 +546,7 @@
       height: 7px;
       border-radius: 50%;
       background: #10b981;
+      flex-shrink: 0;
     }
 
     .map-zoom-controls {
@@ -509,22 +556,22 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      z-index: 15;
+      z-index: 450;
     }
 
     .map-zoom-btn {
       width: 32px;
       height: 32px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid rgba(15, 23, 42, 0.1);
-      font-size: 13px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      font-size: 14px;
       font-weight: 800;
       color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
     }
 
     .map-bottom-hint {
@@ -537,12 +584,12 @@
       justify-content: space-between;
       gap: 6px;
       pointer-events: none;
-      z-index: 15;
+      z-index: 450;
     }
 
     .map-hint-badge {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(15, 23, 42, 0.06);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(15, 23, 42, 0.08);
       padding: 3px 8px;
       border-radius: var(--radius-pill);
       font-size: 10px;
@@ -553,45 +600,48 @@
       text-overflow: ellipsis;
     }
 
-    .map-pin {
-      position: absolute;
-      transform: translate(-50%, -55%);
+    /* 커스텀 DivIcon 마커 스타일 */
+    .triping-div-icon {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .triping-marker-pin {
       display: flex;
       flex-direction: column;
       align-items: center;
-      transition: transform 0.14s ease;
-      z-index: 5;
-      will-change: transform, left, top;
+      transform: translate(-50%, -82%);
+      transition: transform 0.15s ease;
     }
 
-    .map-pin.selected {
-      transform: translate(-50%, -66%) scale(1.16);
-      z-index: 25 !important;
+    .triping-marker-pin.selected {
+      transform: translate(-50%, -92%) scale(1.16);
+      z-index: 999 !important;
     }
 
-    .map-pin-label {
-      max-width: 112px;
+    .triping-marker-label {
+      max-width: 116px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       padding: 2px 7px;
-      border-radius: var(--radius-pill);
+      border-radius: 999px;
       font-size: 10px;
       font-weight: 800;
       margin-bottom: 3px;
       background: rgba(255, 255, 255, 0.96);
-      color: var(--text-primary);
-      border: 1px solid rgba(15, 23, 42, 0.12);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
     }
 
-    .map-pin.selected .map-pin-label {
+    .triping-marker-pin.selected .triping-marker-label {
       background: #0f172a;
       color: #ffffff;
       border-color: #0f172a;
     }
 
-    .map-pin-circle {
+    .triping-marker-circle {
       width: 34px;
       height: 34px;
       border-radius: 50%;
@@ -603,6 +653,20 @@
       color: #ffffff;
       font-size: 15px;
       line-height: 1;
+    }
+
+    .fallback-pin {
+      position: absolute;
+      transform: translate(-50%, -55%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 6;
+    }
+
+    .fallback-pin.selected {
+      transform: translate(-50%, -66%) scale(1.15);
+      z-index: 25 !important;
     }
 
     /* 선택된 장소 / 리스트 카드 */
@@ -675,14 +739,14 @@
     /* 하단 3탭 내비게이션 */
     .bottom-nav {
       position: relative;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(16px);
       border-top: 1px solid rgba(15, 23, 42, 0.08);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       padding: 6px 10px 12px;
       flex-shrink: 0;
-      z-index: 25;
+      z-index: 30;
     }
 
     .nav-item {
@@ -711,7 +775,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      z-index: 50;
+      z-index: 600;
     }
 
     .modal-backdrop.hidden {
@@ -721,7 +785,7 @@
     .modal-sheet {
       width: 100%;
       max-width: 412px;
-      max-height: 88vh;
+      max-height: 90vh;
       background: var(--bg-app);
       border-radius: 26px 26px 0 0;
       display: flex;
@@ -741,7 +805,7 @@
     }
 
     .modal-body {
-      padding: 14px 16px 24px;
+      padding: 14px 16px 26px;
       overflow-y: auto;
     }
 
@@ -777,12 +841,38 @@
       background: #ffffff;
     }
 
+    .search-results-box {
+      margin-top: 8px;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      max-height: 175px;
+      overflow-y: auto;
+    }
+
+    .search-result-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      display: block;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-result-item:hover {
+      background: #f0f7ff;
+    }
+
     .toast-wrap {
       position: fixed;
       top: 46px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 70;
+      z-index: 800;
       pointer-events: none;
     }
 
@@ -801,7 +891,7 @@
 <body>
   <div class="viewport-wrap">
     <div id="appFrame" class="iphone-frame">
-      <!-- 상단 iOS 스테이터스 바 -->
+      <!-- iOS 상단 스테이터스 바 -->
       <div class="status-bar">
         <span id="statusClock">09:41</span>
         <div class="dynamic-island" aria-hidden="true"></div>
@@ -820,7 +910,7 @@
       <main id="mainContent" class="main-scroll"></main>
 
       <!-- 하단 3탭 내비게이션 -->
-      <nav id="bottomNav" class="bottom-nav" aria-label="하단 내비게이션"></nav>
+      <nav id="bottomNav" class="bottom-nav" aria-label="Triping 하단 내비게이션"></nav>
     </div>
   </div>
 
@@ -834,9 +924,10 @@
 
   <script>
     /* =========================================================================
-       2. 기본 5개 카테고리 + 사용자 추가 카테고리 & 샘플 데이터
+       1. Triping 상수, 기본 5개 카테고리 & 샘플 데이터
        ========================================================================= */
-    const STORAGE_KEY = 'trippin_ios_complete_v4';
+    const APP_NAME = 'Triping';
+    const STORAGE_KEY = 'triping_ios_leaflet_v1';
 
     const DEFAULT_CATEGORIES = {
       쇼핑: { id: '쇼핑', label: '쇼핑', emoji: '🛍️', color: '#e11d48', softBg: '#ffe4e6', isCustom: false },
@@ -853,7 +944,7 @@
       jihun: {
         key: 'jihun',
         name: '이지훈',
-        email: 'jihun.travel@gmail.com',
+        email: 'jihun.triping@gmail.com',
         initials: '지훈',
         avatarBg: '#007aff',
         trips: [
@@ -871,7 +962,7 @@
             lng: 135.5013,
             category: '맛집',
             note: '가쓰오부시 듬뿍 올라간 현지 타코야키',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_osaka_2',
@@ -883,7 +974,7 @@
             lng: 135.5012,
             category: '쇼핑',
             note: '드럭스토어 및 패션 편집숍 투어',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_osaka_3',
@@ -895,7 +986,7 @@
             lng: 135.5024,
             category: '숙소',
             note: '난바역 도보 4분, 공항 리무진 접근성 우수',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_osaka_4',
@@ -907,7 +998,7 @@
             lng: 135.5262,
             category: '관광',
             note: '천수각 전망과 해자 산책 코스',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_osaka_5',
@@ -919,7 +1010,7 @@
             lng: 135.4959,
             category: '카페',
             note: '핸드드립 커피와 말차 디저트 휴식',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_cm_1',
@@ -931,7 +1022,7 @@
             lng: 98.9675,
             category: '카페',
             note: '아침 브런치와 치앙마이 원두 커피',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_cm_2',
@@ -943,7 +1034,7 @@
             lng: 98.9853,
             category: '숙소',
             note: '조용한 정원이 있는 올드시티 숙소',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_cm_3',
@@ -955,7 +1046,7 @@
             lng: 98.9216,
             category: '관광',
             note: '황금 불탑과 치앙마이 시내 전망대',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_cm_4',
@@ -967,7 +1058,7 @@
             lng: 99.0012,
             category: '쇼핑',
             note: '로컬 과일칩, 라탄 백, 기념품 쇼핑',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           },
           {
             id: 'p_cm_5',
@@ -979,14 +1070,14 @@
             lng: 98.9832,
             category: '맛집',
             note: '북부식 카오소이와 바삭한 닭다리',
-            source: 'Google 계정 (jihun.travel@gmail.com)'
+            source: 'Triping 계정 (jihun.triping@gmail.com)'
           }
         ]
       },
       minsu: {
         key: 'minsu',
         name: '서민수',
-        email: 'minsu.ontheroad@gmail.com',
+        email: 'minsu.triping@gmail.com',
         initials: '민수',
         avatarBg: '#0d9488',
         trips: [
@@ -1004,7 +1095,7 @@
             lng: 139.7022,
             category: '관광',
             note: '저녁 노을 시간대 방문',
-            source: 'Google 계정 (minsu.ontheroad@gmail.com)'
+            source: 'Triping 계정 (minsu.triping@gmail.com)'
           },
           {
             id: 'p_tk_2',
@@ -1016,7 +1107,7 @@
             lng: 139.7011,
             category: '숙소',
             note: '신주쿠역 인근 이동 편리',
-            source: 'Google 계정 (minsu.ontheroad@gmail.com)'
+            source: 'Triping 계정 (minsu.triping@gmail.com)'
           },
           {
             id: 'p_tk_3',
@@ -1028,7 +1119,7 @@
             lng: 139.7641,
             category: '쇼핑',
             note: '플래그십 스토어 및 문구 매장',
-            source: 'Google 계정 (minsu.ontheroad@gmail.com)'
+            source: 'Triping 계정 (minsu.triping@gmail.com)'
           },
           {
             id: 'p_os_night_1',
@@ -1040,40 +1131,58 @@
             lng: 135.4896,
             category: '관광',
             note: '오사카 북부 스카이라인 야경',
-            source: 'Google 계정 (minsu.ontheroad@gmail.com)'
+            source: 'Triping 계정 (minsu.triping@gmail.com)'
           }
         ]
       }
     };
 
+    // 대표 여행지 좌표 폴백 사전 (오프라인 또는 검색 API 지연 대비)
+    const LOCAL_LANDMARK_PRESETS = [
+      { title: '도톤보리', city: '오사카', address: 'Dotonbori, Chuo-ku, Osaka, Japan', lat: 34.6687, lng: 135.5013 },
+      { title: '신사이바시', city: '오사카', address: 'Shinsaibashisuji, Chuo-ku, Osaka, Japan', lat: 34.6742, lng: 135.5012 },
+      { title: '난바역', city: '오사카', address: 'Nanba, Chuo-ku, Osaka, Japan', lat: 34.6659, lng: 135.5024 },
+      { title: '우메다역', city: '오사카', address: 'Umeda, Kita-ku, Osaka, Japan', lat: 34.7024, lng: 135.4959 },
+      { title: '오사카성', city: '오사카', address: '1-1 Osakajo, Chuo-ku, Osaka, Japan', lat: 34.6873, lng: 135.5262 },
+      { title: '님만해민', city: '치앙마이', address: 'Nimmanhaemin Rd, Suthep, Chiang Mai, Thailand', lat: 18.7998, lng: 98.9675 },
+      { title: '타페 게이트', city: '치앙마이', address: 'Tha Phae Gate, Chang Khlan, Chiang Mai, Thailand', lat: 18.7877, lng: 98.9933 },
+      { title: '도이수텝', city: '치앙마이', address: 'Wat Phra That Doi Suthep, Chiang Mai, Thailand', lat: 18.8049, lng: 98.9216 },
+      { title: '시부야 스크램블 교차로', city: '도쿄', address: 'Shibuya, Tokyo, Japan', lat: 35.6595, lng: 139.7004 },
+      { title: '신주쿠역', city: '도쿄', address: 'Shinjuku, Tokyo, Japan', lat: 35.6896, lng: 139.7006 },
+      { title: '서울역', city: '서울', address: 'Hangang-daero, Yongsan-gu, Seoul, South Korea', lat: 37.5547, lng: 126.9706 },
+      { title: '성수동 카페거리', city: '서울', address: 'Seongsu-dong, Seongdong-gu, Seoul, South Korea', lat: 37.5445, lng: 127.0561 }
+    ];
+
     /* =========================================================================
-       3. 지명 자동 정규화 & 상태 관리
+       2. 지명 자동 정규화 & 상태 관리
        ========================================================================= */
     function normalizeCity(rawCity = '', address = '', title = '') {
       const text = `${rawCity} ${address} ${title}`.toLowerCase();
       const rules = [
         { city: '오사카', keys: ['오사카', 'osaka', '도톤보리', '신사이바시', '난바', '우메다', '구로몬'] },
-        { city: '치앙마이', keys: ['치앙마이', 'chiang mai', 'chiangmai', '님만', 'nimman', '올드시티', '도이수텝', '와로롯', '산티탐'] },
+        { city: '치앙마이', keys: ['치앙마이', 'chiang mai', 'chiangmai', '님만', 'nimman', '올드시티', '도이수텝', '타페', '와로롯', '산티탐'] },
         { city: '도쿄', keys: ['도쿄', 'tokyo', '시부야', '신주쿠', '긴자', '아사쿠사'] },
         { city: '방콕', keys: ['방콕', 'bangkok', '수쿰빗', '시암'] },
         { city: '제주', keys: ['제주', 'jeju', '애월', '서귀포'] },
-        { city: '서울', keys: ['서울', 'seoul', '성수', '한남', '강남'] }
+        { city: '서울', keys: ['서울', 'seoul', '성수', '한남', '강남', '홍대', '명동'] }
       ];
       for (const r of rules) {
         if (r.keys.some(k => text.includes(k))) return r.city;
       }
       const trimmed = String(rawCity || '').trim();
-      return trimmed || '기타 지역';
+      if (!trimmed) return '기타 지역';
+      const firstPart = trimmed.split(',')[0].trim();
+      return firstPart || '기타 지역';
     }
 
     function fallbackCoordsForCity(city, idx = 0) {
       const centers = {
         오사카: { lat: 34.675, lng: 135.502 },
-        치앙마이: { lat: 18.798, lng: 98.968 },
+        치앙마이: { lat: 18.795, lng: 98.975 },
         도쿄: { lat: 35.675, lng: 139.715 },
         방콕: { lat: 13.756, lng: 100.502 },
         제주: { lat: 33.499, lng: 126.531 },
-        서울: { lat: 37.566, lng: 126.978 }
+        서울: { lat: 37.556, lng: 126.978 }
       };
       const base = centers[city] || { lat: 34.675, lng: 135.502 };
       const angle = idx * 1.15;
@@ -1099,13 +1208,15 @@
         mapScopeId: 'ALL',
         selectedCategoryFilter: '전체',
         selectedPlaceId: firstPlace ? firstPlace.id : null,
+        mapPickMode: false,
+        pickedCoords: null,
         mapScale: 1,
         mapOffsetX: 0,
         mapOffsetY: 0,
         auth: {
           isSignedIn: true,
           accountKey: 'jihun',
-          lastSyncedAt: '구글 계정 동기화 완료',
+          lastSyncedAt: 'Triping 계정 동기화 완료',
           syncCount: acc.places.length
         },
         customCategories: {},
@@ -1157,6 +1268,8 @@
           ...createDefaultState(),
           ...parsed,
           bottomTab: validTabs.includes(parsed.bottomTab) ? parsed.bottomTab : 'groups',
+          mapPickMode: false,
+          pickedCoords: null,
           auth: {
             ...createDefaultState().auth,
             ...(parsed.auth || {})
@@ -1180,7 +1293,7 @@
         });
         return merged;
       } catch (e) {
-        console.error('상태 복원 오류:', e);
+        console.error('Triping 상태 복원 오류:', e);
         return createDefaultState();
       }
     }
@@ -1189,14 +1302,14 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch (e) {
-        console.error('상태 저장 오류:', e);
+        console.error('Triping 상태 저장 오류:', e);
       }
     }
 
     let state = loadAppState();
 
     /* =========================================================================
-       4. 유틸리티 & 그룹 데이터 조회 헬퍼
+       3. 유틸리티 & 그룹 데이터 조회 헬퍼
        ========================================================================= */
     function esc(str = '') {
       return String(str)
@@ -1215,7 +1328,7 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         wrap.innerHTML = '';
-      }, 2200);
+      }, 2300);
     }
 
     function getSortedCities() {
@@ -1295,18 +1408,411 @@
     }
 
     /* =========================================================================
+       4. 인터랙티브 Leaflet + OpenStreetMap 엔진 (그룹 상세 & 지도 탭 공용)
+       ========================================================================= */
+    let leafletMapInstance = null;
+    let leafletMarkersLayer = null;
+    let leafletPickMarker = null;
+    let leafletTileErrorCount = 0;
+    let leafletActiveHostId = null;
+
+    function destroyLeafletMap() {
+      if (leafletMapInstance) {
+        try {
+          leafletMapInstance.off();
+          leafletMapInstance.remove();
+        } catch (e) {
+          // 무시
+        }
+      }
+      leafletMapInstance = null;
+      leafletMarkersLayer = null;
+      leafletPickMarker = null;
+      leafletActiveHostId = null;
+    }
+
+    function createCategoryDivIcon(place, isSelected) {
+      const meta = getCategoryMeta(place.category);
+      const selectedClass = isSelected ? 'selected' : '';
+      const html = `
+        <div class="triping-marker-pin ${selectedClass}">
+          <span class="triping-marker-label">${esc(place.title)}</span>
+          <span class="triping-marker-circle" style="background:${meta.color};">
+            <span>${esc(meta.emoji)}</span>
+          </span>
+        </div>
+      `;
+      return L.divIcon({
+        className: 'triping-div-icon',
+        html,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+    }
+
+    function updateMapHudTelemetry() {
+      const badge = document.getElementById('mapScaleHudBadge');
+      if (!badge) return;
+      if (leafletMapInstance && leafletTileErrorCount < 6) {
+        const z = leafletMapInstance.getZoom();
+        const c = leafletMapInstance.getCenter();
+        const pct = Math.round((z / 13) * 100);
+        badge.textContent = `Leaflet Z${z} (${pct}%) · ${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`;
+      } else {
+        badge.textContent = `배율 ${Math.round(state.mapScale * 100)}% (${state.mapScale.toFixed(2)}x) · X:${Math.round(state.mapOffsetX)} Y:${Math.round(state.mapOffsetY)}`;
+      }
+    }
+
+    function initOrSyncInteractiveMap(places, selectedPlaceId, hostId = 'tripingLeafletHost') {
+      const hostEl = document.getElementById(hostId);
+      const fallbackEl = document.getElementById('fallbackMapLayer');
+      if (!hostEl) return;
+
+      const hasLeaflet = typeof window.L !== 'undefined' && typeof window.L.map === 'function';
+
+      if (!hasLeaflet || leafletTileErrorCount >= 6) {
+        destroyLeafletMap();
+        if (fallbackEl) fallbackEl.classList.remove('hidden');
+        renderFallbackPins(places, selectedPlaceId);
+        attachFallbackMapGestures();
+        updateMapHudTelemetry();
+        return;
+      }
+
+      if (fallbackEl) fallbackEl.classList.add('hidden');
+
+      if (!leafletMapInstance || leafletActiveHostId !== hostId) {
+        destroyLeafletMap();
+        leafletActiveHostId = hostId;
+
+        const initialPlace = places.find(p => p.id === selectedPlaceId) || places[0] || { lat: 34.675, lng: 135.502 };
+        leafletMapInstance = L.map(hostEl, {
+          center: [initialPlace.lat, initialPlace.lng],
+          zoom: 13,
+          minZoom: 3,
+          maxZoom: 19,
+          zoomControl: false,
+          attributionControl: true
+        });
+
+        const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        });
+
+        tileLayer.on('tileerror', () => {
+          leafletTileErrorCount += 1;
+          if (leafletTileErrorCount >= 6) {
+            destroyLeafletMap();
+            if (fallbackEl) fallbackEl.classList.remove('hidden');
+            renderFallbackPins(places, selectedPlaceId);
+            attachFallbackMapGestures();
+            updateMapHudTelemetry();
+          }
+        });
+
+        tileLayer.addTo(leafletMapInstance);
+        leafletMarkersLayer = L.layerGroup().addTo(leafletMapInstance);
+
+        leafletMapInstance.on('click', (e) => {
+          if (state.mapPickMode) {
+            const lat = Number(e.latlng.lat.toFixed(6));
+            const lng = Number(e.latlng.lng.toFixed(6));
+            state.pickedCoords = { lat, lng };
+            state.mapPickMode = false;
+            updatePickedMarkerOnLeaflet(lat, lng);
+            updateMapHudTelemetry();
+            showToast(`지도 좌표 선택됨 (${lat}, ${lng})`);
+            const defaultCity = state.bottomTab === 'groups' && state.viewMode === 'detail' && state.detailGroupType === 'city'
+              ? state.detailGroupId
+              : (state.mapScopeType === 'city' ? state.mapScopeId : '오사카');
+            const defaultTrip = state.bottomTab === 'groups' && state.viewMode === 'detail' && state.detailGroupType === 'trip'
+              ? state.detailGroupId
+              : (state.mapScopeType === 'trip' ? state.mapScopeId : '');
+            openAddPlaceModal(defaultCity, defaultTrip, { lat, lng });
+          } else {
+            updateMapHudTelemetry();
+          }
+        });
+
+        leafletMapInstance.on('moveend zoomend', () => {
+          updateMapHudTelemetry();
+        });
+      }
+
+      // 탭 전환/모달 닫기 직후 크기 재계산 보장
+      setTimeout(() => {
+        if (leafletMapInstance) {
+          leafletMapInstance.invalidateSize(true);
+        }
+      }, 60);
+
+      // 마커 동기화
+      leafletMarkersLayer.clearLayers();
+      const latLngs = [];
+
+      places.forEach(place => {
+        const isSel = place.id === selectedPlaceId;
+        const marker = L.marker([place.lat, place.lng], {
+          icon: createCategoryDivIcon(place, isSel),
+          zIndexOffset: isSel ? 800 : 100
+        });
+        marker.on('click', (ev) => {
+          if (ev && ev.originalEvent) {
+            L.DomEvent.stopPropagation(ev.originalEvent);
+          }
+          selectPlace(place.id, true);
+        });
+        marker.addTo(leafletMarkersLayer);
+        latLngs.push([place.lat, place.lng]);
+      });
+
+      const selectedPlace = places.find(p => p.id === selectedPlaceId) || places[0];
+      if (selectedPlace && !state.mapPickMode) {
+        const curZoom = leafletMapInstance.getZoom();
+        leafletMapInstance.setView([selectedPlace.lat, selectedPlace.lng], Math.max(curZoom, 13), { animate: true });
+      } else if (latLngs.length > 1 && !state.mapPickMode) {
+        const bounds = L.latLngBounds(latLngs);
+        leafletMapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      }
+
+      if (state.pickedCoords) {
+        updatePickedMarkerOnLeaflet(state.pickedCoords.lat, state.pickedCoords.lng);
+      }
+
+      updateMapHudTelemetry();
+    }
+
+    function updatePickedMarkerOnLeaflet(lat, lng) {
+      if (!leafletMapInstance) return;
+      if (leafletPickMarker) {
+        leafletMapInstance.removeLayer(leafletPickMarker);
+      }
+      const pickIcon = L.divIcon({
+        className: 'triping-div-icon',
+        html: `
+          <div class="triping-marker-pin selected">
+            <span class="triping-marker-label">선택 좌표</span>
+            <span class="triping-marker-circle" style="background:#007aff;">📍</span>
+          </div>
+        `,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      leafletPickMarker = L.marker([lat, lng], { icon: pickIcon, zIndexOffset: 950 }).addTo(leafletMapInstance);
+      leafletMapInstance.setView([lat, lng], Math.max(leafletMapInstance.getZoom(), 14), { animate: true });
+    }
+
+    function zoomMap(delta) {
+      if (leafletMapInstance && leafletTileErrorCount < 6) {
+        const nextZoom = Math.min(19, Math.max(3, leafletMapInstance.getZoom() + (delta > 0 ? 1 : -1)));
+        leafletMapInstance.setZoom(nextZoom, { animate: true });
+        updateMapHudTelemetry();
+        return;
+      }
+      state.mapScale = Math.min(2.4, Math.max(0.8, Number((state.mapScale + delta).toFixed(2))));
+      persistState();
+      applyFallbackMapTransform();
+      updateMapHudTelemetry();
+    }
+
+    function resetMap() {
+      if (leafletMapInstance && leafletTileErrorCount < 6) {
+        const scoped = getMapScopePlaces();
+        if (scoped.length > 1) {
+          leafletMapInstance.fitBounds(L.latLngBounds(scoped.map(p => [p.lat, p.lng])), { padding: [36, 36], maxZoom: 15 });
+        } else if (scoped.length === 1) {
+          leafletMapInstance.setView([scoped[0].lat, scoped[0].lng], 13, { animate: true });
+        }
+        updateMapHudTelemetry();
+        showToast('지도 시점이 초기화되었습니다.');
+        return;
+      }
+      state.mapScale = 1;
+      state.mapOffsetX = 0;
+      state.mapOffsetY = 0;
+      persistState();
+      applyFallbackMapTransform();
+      updateMapHudTelemetry();
+      showToast('지도 배율(100%)과 위치가 초기화되었습니다.');
+    }
+
+    function toggleMapCoordinatePickMode() {
+      state.mapPickMode = !state.mapPickMode;
+      updateMapHudTelemetry();
+      if (state.mapPickMode) {
+        showToast('지도를 탭하거나 클릭해 새 장소 좌표를 지정하세요.');
+      } else {
+        showToast('좌표 선택 모드가 취소되었습니다.');
+      }
+    }
+
+    /* 자체 벡터 폴백 지도 (타일 서버 지연/차단 시 자동 동작) */
+    function projectPlacesToMapPoints(places) {
+      if (!places || places.length === 0) return [];
+      const lats = places.map(p => p.lat);
+      const lngs = places.map(p => p.lng);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const minLng = Math.min(...lngs);
+      const maxLng = Math.max(...lngs);
+      const latSpan = Math.max(maxLat - minLat, 0.012);
+      const lngSpan = Math.max(maxLng - minLng, 0.014);
+
+      return places.map((place, idx) => {
+        const normX = places.length === 1 ? 0.5 : (place.lng - minLng) / lngSpan;
+        const normY = places.length === 1 ? 0.5 : 1 - (place.lat - minLat) / latSpan;
+        const jitterX = ((idx % 3) - 1) * 1.4;
+        const jitterY = (Math.floor(idx / 3) % 2 === 0 ? -1 : 1) * 1.2;
+        return {
+          place,
+          leftPct: Math.min(86, Math.max(14, 18 + normX * 64 + jitterX)),
+          topPct: Math.min(82, Math.max(18, 22 + normY * 54 + jitterY))
+        };
+      });
+    }
+
+    function renderFallbackPins(places, selectedPlaceId) {
+      const container = document.getElementById('fallbackPinsContainer');
+      if (!container) return;
+      const pts = projectPlacesToMapPoints(places);
+      container.innerHTML = pts.map(({ place, leftPct, topPct }) => {
+        const meta = getCategoryMeta(place.category);
+        const isSel = place.id === selectedPlaceId;
+        return `
+          <button type="button"
+            class="fallback-pin ${isSel ? 'selected' : ''}"
+            style="left:${leftPct}%;top:${topPct}%;"
+            onclick="selectPlace('${esc(place.id)}', true)">
+            <span class="triping-marker-label">${esc(place.title)}</span>
+            <span class="triping-marker-circle" style="background:${meta.color};">
+              <span>${esc(meta.emoji)}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function applyFallbackMapTransform() {
+      const layer = document.getElementById('fallbackViewport');
+      if (layer) {
+        layer.style.transform = `translate3d(${state.mapOffsetX}px, ${state.mapOffsetY}px, 0) scale(${state.mapScale})`;
+      }
+    }
+
+    function attachFallbackMapGestures() {
+      const layer = document.getElementById('fallbackMapLayer');
+      if (!layer) return;
+      let dragging = false;
+      let sx = 0;
+      let sy = 0;
+      let ox = state.mapOffsetX;
+      let oy = state.mapOffsetY;
+
+      layer.onmousedown = (e) => {
+        if (e.target.closest('.fallback-pin')) return;
+        dragging = true;
+        sx = e.clientX;
+        sy = e.clientY;
+        ox = state.mapOffsetX;
+        oy = state.mapOffsetY;
+      };
+      window.onmousemove = (e) => {
+        if (!dragging) return;
+        state.mapOffsetX = Math.max(-140, Math.min(140, ox + (e.clientX - sx)));
+        state.mapOffsetY = Math.max(-100, Math.min(100, oy + (e.clientY - sy)));
+        applyFallbackMapTransform();
+        updateMapHudTelemetry();
+      };
+      window.onmouseup = () => {
+        if (dragging) {
+          dragging = false;
+          persistState();
+        }
+      };
+      layer.ontouchstart = (e) => {
+        if (e.touches.length === 1 && !e.target.closest('.fallback-pin')) {
+          dragging = true;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          ox = state.mapOffsetX;
+          oy = state.mapOffsetY;
+        }
+      };
+      layer.ontouchmove = (e) => {
+        if (dragging && e.touches.length === 1) {
+          state.mapOffsetX = Math.max(-140, Math.min(140, ox + (e.touches[0].clientX - sx)));
+          state.mapOffsetY = Math.max(-100, Math.min(100, oy + (e.touches[0].clientY - sy)));
+          applyFallbackMapTransform();
+          updateMapHudTelemetry();
+        }
+      };
+      layer.ontouchend = () => {
+        if (dragging) {
+          dragging = false;
+          persistState();
+        }
+      };
+    }
+
+    function renderInteractiveMapStage(places, selectedPlaceId, badgeText) {
+      return `
+        <div id="mapStageBox" class="map-card">
+          <div id="tripingLeafletHost" class="leaflet-map-host"></div>
+
+          <div id="fallbackMapLayer" class="fallback-map-layer hidden">
+            <div id="fallbackViewport" class="fallback-map-viewport"
+              style="transform:translate3d(${state.mapOffsetX}px, ${state.mapOffsetY}px, 0) scale(${state.mapScale});">
+              <svg width="100%" height="100%" viewBox="0 0 400 285" preserveAspectRatio="none"
+                style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+                <rect x="0" y="0" width="400" height="285" fill="#eef3ee" />
+                <rect x="28" y="24" width="96" height="66" rx="10" fill="#e2ece3" />
+                <rect x="148" y="24" width="110" height="66" rx="10" fill="#e2ece3" />
+                <rect x="282" y="24" width="90" height="66" rx="10" fill="#e2ece3" />
+                <rect x="28" y="116" width="96" height="68" rx="10" fill="#e2ece3" />
+                <rect x="148" y="116" width="110" height="68" rx="10" fill="#e2ece3" />
+                <rect x="282" y="116" width="90" height="68" rx="10" fill="#e2ece3" />
+                <line x1="0" y1="103" x2="400" y2="103" stroke="#ffffff" stroke-width="7" />
+                <line x1="0" y1="196" x2="400" y2="196" stroke="#ffffff" stroke-width="6" />
+                <line x1="136" y1="0" x2="136" y2="285" stroke="#ffffff" stroke-width="7" />
+                <line x1="270" y1="0" x2="270" y2="285" stroke="#ffffff" stroke-width="6" />
+              </svg>
+              <div id="fallbackPinsContainer"></div>
+            </div>
+          </div>
+
+          <div class="map-hud-top-left">
+            <span class="map-live-dot"></span>
+            <span>${esc(badgeText)} · 핀 ${places.length}개</span>
+          </div>
+
+          <div class="map-zoom-controls">
+            <button type="button" class="map-zoom-btn" onclick="zoomMap(0.2)" aria-label="지도 확대">+</button>
+            <button type="button" class="map-zoom-btn" onclick="zoomMap(-0.2)" aria-label="지도 축소">-</button>
+            <button type="button" class="map-zoom-btn" onclick="resetMap()" aria-label="지도 초기화" style="font-size:10px;">1x</button>
+            <button type="button" class="map-zoom-btn" onclick="toggleMapCoordinatePickMode()" aria-label="지도 클릭 좌표 지정" title="지도 클릭으로 새 장소 좌표 지정">📍</button>
+          </div>
+
+          <div class="map-bottom-hint">
+            <span id="mapScaleHudBadge" class="map-hint-badge">지도 준비 중...</span>
+            <span class="map-hint-badge">드래그·핀치 · 📍탭으로 좌표추가</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
        5. 화면 전환 & 데이터 액션 핸들러
        ========================================================================= */
     function selectBottomTab(tab) {
+      destroyLeafletMap();
       state.bottomTab = tab;
+      state.mapPickMode = false;
       if (tab === 'mypage' || tab === 'map') {
         state.viewMode = 'list';
       }
       if (tab === 'map') {
         state.selectedCategoryFilter = '전체';
-        state.mapScale = 1;
-        state.mapOffsetX = 0;
-        state.mapOffsetY = 0;
         const scoped = getMapScopePlaces();
         if (scoped.length > 0 && !scoped.some(p => p.id === state.selectedPlaceId)) {
           state.selectedPlaceId = scoped[0].id;
@@ -1317,6 +1823,7 @@
     }
 
     function selectHomeSubTab(subTab) {
+      destroyLeafletMap();
       state.homeSubTab = subTab;
       state.viewMode = 'list';
       persistState();
@@ -1324,14 +1831,13 @@
     }
 
     function openGroupDetail(groupType, groupId) {
+      destroyLeafletMap();
       state.bottomTab = 'groups';
       state.viewMode = 'detail';
       state.detailGroupType = groupType;
       state.detailGroupId = groupId;
       state.selectedCategoryFilter = '전체';
-      state.mapScale = 1;
-      state.mapOffsetX = 0;
-      state.mapOffsetY = 0;
+      state.mapPickMode = false;
 
       const list = groupType === 'trip' ? getPlacesByTrip(groupId) : getPlacesByCity(groupId);
       state.selectedPlaceId = list.length > 0 ? list[0].id : null;
@@ -1343,15 +1849,15 @@
     }
 
     function backToGroupList() {
+      destroyLeafletMap();
       state.viewMode = 'list';
-      state.mapScale = 1;
-      state.mapOffsetX = 0;
-      state.mapOffsetY = 0;
+      state.mapPickMode = false;
       persistState();
       renderApp();
     }
 
     function setMapScopeSelection(encodedValue) {
+      destroyLeafletMap();
       if (!encodedValue || encodedValue === 'ALL') {
         state.mapScopeType = 'all';
         state.mapScopeId = 'ALL';
@@ -1363,9 +1869,6 @@
         state.mapScopeId = encodedValue.slice(5);
       }
       state.selectedCategoryFilter = '전체';
-      state.mapScale = 1;
-      state.mapOffsetX = 0;
-      state.mapOffsetY = 0;
       const scoped = getMapScopePlaces();
       state.selectedPlaceId = scoped[0] ? scoped[0].id : null;
       persistState();
@@ -1378,10 +1881,14 @@
       renderApp();
     }
 
-    function selectPlace(placeId) {
+    function selectPlace(placeId, fromMapMarker = false) {
       state.selectedPlaceId = placeId;
       persistState();
       renderApp();
+      if (fromMapMarker) {
+        const place = state.places.find(p => p.id === placeId);
+        if (place) showToast(`${place.title} (${place.category})`);
+      }
     }
 
     function changePlaceCategoryInline(placeId, nextCategory) {
@@ -1403,141 +1910,13 @@
       showToast(trip ? `'${trip.name}' 여행 그룹에 배정했습니다.` : '여행 그룹 지정이 해제되었습니다.');
     }
 
-    // 지도 줌 & 팬 (배율·오프셋 동기화)
-    function zoomMapAtPoint(delta, pivotX = null, pivotY = null) {
-      const prevScale = state.mapScale;
-      const nextScale = Math.min(2.4, Math.max(0.8, Number((prevScale + delta).toFixed(2))));
-      if (nextScale === prevScale) return;
-
-      const stage = document.getElementById('mapStageBox');
-      if (stage && prevScale > 0) {
-        const rect = stage.getBoundingClientRect();
-        const cx = pivotX !== null ? pivotX : rect.left + rect.width / 2;
-        const cy = pivotY !== null ? pivotY : rect.top + rect.height / 2;
-        const relX = cx - (rect.left + rect.width / 2) - state.mapOffsetX;
-        const relY = cy - (rect.top + rect.height / 2) - state.mapOffsetY;
-        const ratio = nextScale / prevScale;
-        state.mapOffsetX = Math.max(-150, Math.min(150, state.mapOffsetX - relX * (ratio - 1)));
-        state.mapOffsetY = Math.max(-110, Math.min(110, state.mapOffsetY - relY * (ratio - 1)));
-      }
-
-      state.mapScale = nextScale;
-      persistState();
-      applyMapTransform();
-    }
-
-    function zoomMap(delta) {
-      zoomMapAtPoint(delta);
-    }
-
-    function resetMap() {
-      state.mapScale = 1;
-      state.mapOffsetX = 0;
-      state.mapOffsetY = 0;
-      persistState();
-      applyMapTransform();
-      showToast('지도 배율(100%)과 위치가 초기화되었습니다.');
-    }
-
-    function applyMapTransform() {
-      const layer = document.getElementById('mapViewportLayer');
-      if (layer) {
-        layer.style.transform = `translate3d(${state.mapOffsetX}px, ${state.mapOffsetY}px, 0) scale(${state.mapScale})`;
-      }
-      const scaleBadge = document.getElementById('mapScaleHudBadge');
-      if (scaleBadge) {
-        scaleBadge.textContent = `배율 ${Math.round(state.mapScale * 100)}% (${state.mapScale.toFixed(2)}x) · X:${Math.round(state.mapOffsetX)} Y:${Math.round(state.mapOffsetY)}`;
-      }
-    }
-
-    function attachMapDragEvents() {
-      const stage = document.getElementById('mapStageBox');
-      if (!stage) return;
-
-      let dragging = false;
-      let startX = 0;
-      let startY = 0;
-      let originX = state.mapOffsetX;
-      let originY = state.mapOffsetY;
-      let pinchStartDist = null;
-      let pinchStartScale = state.mapScale;
-
-      const onStart = (clientX, clientY) => {
-        dragging = true;
-        startX = clientX;
-        startY = clientY;
-        originX = state.mapOffsetX;
-        originY = state.mapOffsetY;
-      };
-
-      const onMove = (clientX, clientY) => {
-        if (!dragging) return;
-        const dx = clientX - startX;
-        const dy = clientY - startY;
-        state.mapOffsetX = Math.max(-150, Math.min(150, originX + dx));
-        state.mapOffsetY = Math.max(-110, Math.min(110, originY + dy));
-        applyMapTransform();
-      };
-
-      const onEnd = () => {
-        if (!dragging) return;
-        dragging = false;
-        persistState();
-      };
-
-      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-
-      stage.onwheel = (e) => {
-        e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.15 : -0.15;
-        zoomMapAtPoint(delta, e.clientX, e.clientY);
-      };
-
-      stage.onmousedown = (e) => {
-        if (e.target.closest('.map-pin') || e.target.closest('.map-zoom-btn')) return;
-        onStart(e.clientX, e.clientY);
-      };
-      window.onmousemove = (e) => {
-        if (dragging) onMove(e.clientX, e.clientY);
-      };
-      window.onmouseup = () => onEnd();
-
-      stage.ontouchstart = (e) => {
-        if (e.target.closest('.map-zoom-btn')) return;
-        if (e.touches.length === 2) {
-          dragging = false;
-          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
-          pinchStartScale = state.mapScale;
-        } else if (e.touches.length === 1 && !e.target.closest('.map-pin')) {
-          onStart(e.touches[0].clientX, e.touches[0].clientY);
-        }
-      };
-      stage.ontouchmove = (e) => {
-        if (e.touches.length === 2 && pinchStartDist) {
-          e.preventDefault();
-          const curDist = getTouchDist(e.touches[0], e.touches[1]);
-          const ratio = curDist / pinchStartDist;
-          state.mapScale = Math.min(2.4, Math.max(0.8, Number((pinchStartScale * ratio).toFixed(2))));
-          applyMapTransform();
-        } else if (dragging && e.touches.length === 1) {
-          onMove(e.touches[0].clientX, e.touches[0].clientY);
-        }
-      };
-      stage.ontouchend = (e) => {
-        if (e.touches.length < 2 && pinchStartDist) {
-          pinchStartDist = null;
-          persistState();
-        }
-        onEnd();
-      };
-    }
-
     /* =========================================================================
-       6. Google 계정 로그인/동기화 & 커스텀 카테고리/여행 그룹 액션
+       6. Triping 계정 로그인/동기화 & 커스텀 카테고리/여행 그룹 액션
        ========================================================================= */
     function switchGoogleAccount(accountKey) {
       const acc = SAMPLE_ACCOUNTS[accountKey];
       if (!acc) return;
+      destroyLeafletMap();
       state.auth.isSignedIn = true;
       state.auth.accountKey = acc.key;
       state.auth.lastSyncedAt = '방금 계정 전환됨';
@@ -1559,7 +1938,7 @@
         state.auth.isSignedIn = false;
         persistState();
         renderApp();
-        showToast('Google 계정에서 로그아웃했습니다.');
+        showToast('Triping 계정에서 로그아웃했습니다.');
       } else {
         const key = state.auth.accountKey || 'jihun';
         const acc = SAMPLE_ACCOUNTS[key] || SAMPLE_ACCOUNTS.jihun;
@@ -1601,13 +1980,128 @@
       renderApp();
       showToast(
         addedCount > 0
-          ? `Google 계정에서 ${addedCount}곳을 새로 가져왔습니다.`
-          : `Google 계정 저장 장소(${state.places.length}곳)가 최신 상태입니다.`
+          ? `Triping 계정에서 ${addedCount}곳을 새로 가져왔습니다.`
+          : `Triping 저장 장소(${state.places.length}곳)가 최신 상태입니다.`
       );
     }
 
     /* =========================================================================
-       7. 바텀시트 모달 (장소 추가/편집, 새 여행 그룹, 새 세부 카테고리)
+       7. 장소명 자동 좌표 검색 (OpenStreetMap Nominatim + 로컬 폴백)
+       ========================================================================= */
+    let currentSearchCandidates = [];
+
+    async function runPlaceGeocodeSearch() {
+      const queryInput = document.getElementById('newPlaceSearchQuery') || document.getElementById('newPlaceTitle');
+      const statusEl = document.getElementById('geocodeStatusText');
+      const resultsBox = document.getElementById('geocodeResultsBox');
+      if (!queryInput || !statusEl || !resultsBox) return;
+
+      const query = queryInput.value.trim();
+      if (!query) {
+        statusEl.textContent = '검색할 장소 이름을 입력해 주세요.';
+        return;
+      }
+
+      statusEl.textContent = `'${query}' 좌표 검색 중...`;
+      resultsBox.innerHTML = '';
+      currentSearchCandidates = [];
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&accept-language=ko,en&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, {
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            currentSearchCandidates = data.map((item, idx) => {
+              const addr = item.address || {};
+              const rawCity = addr.city || addr.town || addr.village || addr.county || addr.state || '';
+              const shortName = (item.display_name || query).split(',')[0].trim() || query;
+              const normalizedCity = normalizeCity(rawCity, item.display_name || '', `${query} ${shortName}`);
+              return {
+                id: `geo_${idx}`,
+                title: shortName,
+                city: normalizedCity,
+                address: item.display_name || query,
+                lat: Number(parseFloat(item.lat).toFixed(6)),
+                lng: Number(parseFloat(item.lon).toFixed(6))
+              };
+            });
+          }
+        }
+      } catch (err) {
+        // 네트워크 제한 시 아래 폴백으로 진행
+      }
+
+      if (currentSearchCandidates.length === 0) {
+        const lowerQ = query.toLowerCase();
+        const presetMatches = LOCAL_LANDMARK_PRESETS.filter(p =>
+          p.title.toLowerCase().includes(lowerQ) ||
+          p.city.toLowerCase().includes(lowerQ) ||
+          p.address.toLowerCase().includes(lowerQ)
+        );
+        if (presetMatches.length > 0) {
+          currentSearchCandidates = presetMatches.map((p, idx) => ({
+            id: `preset_${idx}`,
+            title: p.title,
+            city: p.city,
+            address: p.address,
+            lat: p.lat,
+            lng: p.lng
+          }));
+        } else {
+          const cityGuess = normalizeCity('', query, query);
+          const fb = fallbackCoordsForCity(cityGuess, Math.floor(Math.random() * 6));
+          currentSearchCandidates = [{
+            id: 'est_0',
+            title: query,
+            city: cityGuess,
+            address: `${cityGuess} · ${query}`,
+            lat: fb.lat,
+            lng: fb.lng
+          }];
+        }
+      }
+
+      statusEl.textContent = `${currentSearchCandidates.length}개 후보를 찾았습니다. 항목을 탭하면 자동 입력됩니다.`;
+      resultsBox.innerHTML = currentSearchCandidates.map((cand, idx) => `
+        <button type="button" class="search-result-item" onclick="applySearchCandidate(${idx})">
+          <div style="font-size:13px;font-weight:800;color:#0f172a;">📍 ${esc(cand.title)} <span style="font-size:11px;color:#007aff;">(${esc(cand.city)})</span></div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cand.address)}</div>
+          <div style="font-size:10px;color:#475569;margin-top:2px;">위도 ${cand.lat} · 경도 ${cand.lng}</div>
+        </button>
+      `).join('');
+    }
+
+    function applySearchCandidate(idx) {
+      const cand = currentSearchCandidates[idx];
+      if (!cand) return;
+      const titleEl = document.getElementById('newPlaceTitle');
+      const cityEl = document.getElementById('newPlaceCity');
+      const addrEl = document.getElementById('newPlaceAddress');
+      const latEl = document.getElementById('newPlaceLat');
+      const lngEl = document.getElementById('newPlaceLng');
+      const statusEl = document.getElementById('geocodeStatusText');
+
+      if (titleEl && !titleEl.value.trim()) titleEl.value = cand.title;
+      if (cityEl) cityEl.value = cand.city;
+      if (addrEl) addrEl.value = cand.address;
+      if (latEl) latEl.value = cand.lat;
+      if (lngEl) lngEl.value = cand.lng;
+
+      state.pickedCoords = { lat: cand.lat, lng: cand.lng };
+      updatePickedMarkerOnLeaflet(cand.lat, cand.lng);
+
+      if (statusEl) {
+        statusEl.textContent = `적용 완료: ${cand.title} (${cand.lat}, ${cand.lng})`;
+      }
+      showToast(`'${cand.title}' 좌표(${cand.lat}, ${cand.lng})를 입력했습니다.`);
+    }
+
+    /* =========================================================================
+       8. 바텀시트 모달 (장소 추가/편집, 새 여행 그룹, 새 세부 카테고리)
        ========================================================================= */
     function openModal(html) {
       const backdrop = document.getElementById('modalBackdrop');
@@ -1622,6 +2116,11 @@
       const sheet = document.getElementById('modalSheet');
       if (backdrop) backdrop.classList.add('hidden');
       if (sheet) sheet.innerHTML = '';
+      setTimeout(() => {
+        if (leafletMapInstance) {
+          leafletMapInstance.invalidateSize(true);
+        }
+      }, 80);
     }
 
     function handleBackdropClick(e) {
@@ -1630,12 +2129,15 @@
       }
     }
 
-    function openAddPlaceModal(defaultCity = '오사카', defaultTripId = '') {
+    function openAddPlaceModal(defaultCity = '오사카', defaultTripId = '', coords = null) {
       const allKeys = getAllCategoryKeys();
+      const initialCoords = coords || state.pickedCoords || fallbackCoordsForCity(defaultCity, state.places.length);
+
       const catOptions = allKeys.map(k => {
         const m = getCategoryMeta(k);
         return `<option value="${esc(k)}">${m.emoji} ${esc(k)}</option>`;
       }).join('');
+
       const tripOptions = [
         `<option value="">여행 그룹 미지정</option>`,
         ...state.trips.map(t => `<option value="${esc(t.id)}" ${t.id === defaultTripId ? 'selected' : ''}>${esc(t.name)}</option>`)
@@ -1643,10 +2145,25 @@
 
       openModal(`
         <div class="modal-header">
-          <strong style="font-size:16px;">새 저장 장소 추가</strong>
+          <strong style="font-size:16px;">Triping 새 장소 추가</strong>
           <button type="button" onclick="closeModal()" style="font-size:14px;font-weight:700;color:#007aff;">닫기</button>
         </div>
         <div class="modal-body">
+          <div class="form-card" style="padding:12px;margin-bottom:10px;">
+            <label class="form-label" for="newPlaceSearchQuery">장소명 자동 좌표 검색</label>
+            <div style="display:flex;gap:6px;">
+              <input id="newPlaceSearchQuery" class="form-input" type="text"
+                placeholder="예: 도톤보리, 타페 게이트, 시부야"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();runPlaceGeocodeSearch();}" />
+              <button type="button" class="btn-primary" style="border-radius:12px;padding:0 13px;white-space:nowrap;"
+                onclick="runPlaceGeocodeSearch()">검색</button>
+            </div>
+            <div id="geocodeStatusText" style="font-size:11px;color:#64748b;margin-top:6px;">
+              장소 이름을 검색하거나 지도에서 📍 버튼 후 지도를 탭해 좌표를 고르세요.
+            </div>
+            <div id="geocodeResultsBox" class="search-results-box" style="margin-top:6px;"></div>
+          </div>
+
           <form onsubmit="submitAddPlace(event)" class="form-card">
             <div style="margin-bottom:10px;">
               <label class="form-label" for="newPlaceTitle">장소 이름</label>
@@ -1655,6 +2172,16 @@
             <div style="margin-bottom:10px;">
               <label class="form-label" for="newPlaceCity">지명 (지역 자동 그룹핑 기준)</label>
               <input id="newPlaceCity" class="form-input" type="text" required value="${esc(defaultCity)}" placeholder="예: 오사카, 치앙마이, 도쿄" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+              <div>
+                <label class="form-label" for="newPlaceLat">위도 (Latitude)</label>
+                <input id="newPlaceLat" class="form-input" type="number" step="any" required value="${initialCoords.lat}" />
+              </div>
+              <div>
+                <label class="form-label" for="newPlaceLng">경도 (Longitude)</label>
+                <input id="newPlaceLng" class="form-input" type="number" step="any" required value="${initialCoords.lng}" />
+              </div>
             </div>
             <div style="margin-bottom:10px;">
               <label class="form-label" for="newPlaceCategory">카테고리</label>
@@ -1666,7 +2193,7 @@
             </div>
             <div style="margin-bottom:10px;">
               <label class="form-label" for="newPlaceAddress">주소</label>
-              <input id="newPlaceAddress" class="form-input" type="text" placeholder="상세 주소 또는 위치 메모" />
+              <input id="newPlaceAddress" class="form-input" type="text" placeholder="검색 시 자동 입력 또는 직접 입력" />
             </div>
             <div style="margin-bottom:14px;">
               <label class="form-label" for="newPlaceNote">메모</label>
@@ -1682,6 +2209,8 @@
       e.preventDefault();
       const title = document.getElementById('newPlaceTitle').value.trim();
       const rawCity = document.getElementById('newPlaceCity').value.trim();
+      const latVal = parseFloat(document.getElementById('newPlaceLat').value);
+      const lngVal = parseFloat(document.getElementById('newPlaceLng').value);
       const category = document.getElementById('newPlaceCategory').value;
       const tripId = document.getElementById('newPlaceTrip').value;
       const address = document.getElementById('newPlaceAddress').value.trim() || `${rawCity} 시내`;
@@ -1691,6 +2220,8 @@
 
       const city = normalizeCity(rawCity, address, title);
       const fb = fallbackCoordsForCity(city, state.places.length);
+      const lat = !Number.isNaN(latVal) ? Number(latVal.toFixed(6)) : fb.lat;
+      const lng = !Number.isNaN(lngVal) ? Number(lngVal.toFixed(6)) : fb.lng;
       const acc = SAMPLE_ACCOUNTS[state.auth.accountKey] || SAMPLE_ACCOUNTS.jihun;
 
       const newPlace = {
@@ -1699,15 +2230,16 @@
         city,
         tripId: tripId || '',
         address,
-        lat: fb.lat,
-        lng: fb.lng,
+        lat,
+        lng,
         category,
         note,
-        source: state.auth.isSignedIn ? `Google 계정 (${acc.email})` : '직접 추가'
+        source: state.auth.isSignedIn ? `Triping (${acc.email})` : 'Triping 직접 추가'
       };
 
       state.places.unshift(newPlace);
       state.selectedPlaceId = newPlace.id;
+      state.pickedCoords = null;
       persistState();
       closeModal();
       renderApp();
@@ -1742,6 +2274,16 @@
               <label class="form-label" for="editPlaceCity">지명 (지역 그룹)</label>
               <input id="editPlaceCity" class="form-input" type="text" required value="${esc(place.city)}" />
             </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+              <div>
+                <label class="form-label" for="editPlaceLat">위도</label>
+                <input id="editPlaceLat" class="form-input" type="number" step="any" required value="${place.lat}" />
+              </div>
+              <div>
+                <label class="form-label" for="editPlaceLng">경도</label>
+                <input id="editPlaceLng" class="form-input" type="number" step="any" required value="${place.lng}" />
+              </div>
+            </div>
             <div style="margin-bottom:10px;">
               <label class="form-label" for="editPlaceCategory">카테고리</label>
               <select id="editPlaceCategory" class="form-select">${catOptions}</select>
@@ -1771,6 +2313,8 @@
 
       const title = document.getElementById('editPlaceTitle').value.trim();
       const rawCity = document.getElementById('editPlaceCity').value.trim();
+      const latVal = parseFloat(document.getElementById('editPlaceLat').value);
+      const lngVal = parseFloat(document.getElementById('editPlaceLng').value);
       const category = document.getElementById('editPlaceCategory').value;
       const tripId = document.getElementById('editPlaceTrip').value;
       const address = document.getElementById('editPlaceAddress').value.trim();
@@ -1783,6 +2327,8 @@
         ...state.places[idx],
         title,
         city,
+        lat: !Number.isNaN(latVal) ? Number(latVal.toFixed(6)) : state.places[idx].lat,
+        lng: !Number.isNaN(lngVal) ? Number(lngVal.toFixed(6)) : state.places[idx].lng,
         category,
         tripId: tripId || '',
         address,
@@ -1927,100 +2473,6 @@
     }
 
     /* =========================================================================
-       8. 자체 벡터 지도 렌더러 (배율·오프셋 동기화 마커 & 라벨)
-       ========================================================================= */
-    function projectPlacesToMapPoints(places) {
-      if (!places || places.length === 0) return [];
-      const lats = places.map(p => p.lat);
-      const lngs = places.map(p => p.lng);
-      const minLat = Math.min(...lats);
-      const maxLat = Math.max(...lats);
-      const minLng = Math.min(...lngs);
-      const maxLng = Math.max(...lngs);
-
-      const latSpan = Math.max(maxLat - minLat, 0.012);
-      const lngSpan = Math.max(maxLng - minLng, 0.014);
-
-      return places.map((place, idx) => {
-        const normX = places.length === 1 ? 0.5 : (place.lng - minLng) / lngSpan;
-        const normY = places.length === 1 ? 0.5 : 1 - (place.lat - minLat) / latSpan;
-        const jitterX = ((idx % 3) - 1) * 1.4;
-        const jitterY = (Math.floor(idx / 3) % 2 === 0 ? -1 : 1) * 1.2;
-        const leftPct = Math.min(86, Math.max(14, 18 + normX * 64 + jitterX));
-        const topPct = Math.min(82, Math.max(18, 22 + normY * 54 + jitterY));
-        return { place, leftPct, topPct };
-      });
-    }
-
-    function renderInteractiveMap(places, selectedPlaceId, badgeText) {
-      const points = projectPlacesToMapPoints(places);
-
-      const pinsHtml = points.map(({ place, leftPct, topPct }) => {
-        const meta = getCategoryMeta(place.category);
-        const isSelected = place.id === selectedPlaceId;
-        return `
-          <button
-            type="button"
-            class="map-pin ${isSelected ? 'selected' : ''}"
-            style="left:${leftPct}%;top:${topPct}%;"
-            onclick="selectPlace('${esc(place.id)}')"
-            title="${esc(place.title)}"
-          >
-            <span class="map-pin-label">${esc(place.title)}</span>
-            <span class="map-pin-circle" style="background:${meta.color};">
-              <span>${esc(meta.emoji)}</span>
-            </span>
-          </button>
-        `;
-      }).join('');
-
-      return `
-        <div id="mapStageBox" class="map-card">
-          <div id="mapViewportLayer" class="map-viewport"
-            style="transform:translate3d(${state.mapOffsetX}px, ${state.mapOffsetY}px, 0) scale(${state.mapScale});">
-            <!-- 자체 벡터 도로/블록/강 배경 -->
-            <svg width="100%" height="100%" viewBox="0 0 400 270" preserveAspectRatio="none"
-              style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
-              <rect x="0" y="0" width="400" height="270" fill="#eef3ee" />
-              <rect x="28" y="24" width="96" height="62" rx="10" fill="#e2ece3" />
-              <rect x="148" y="24" width="110" height="62" rx="10" fill="#e2ece3" />
-              <rect x="282" y="24" width="90" height="62" rx="10" fill="#e2ece3" />
-              <rect x="28" y="112" width="96" height="64" rx="10" fill="#e2ece3" />
-              <rect x="148" y="112" width="110" height="64" rx="10" fill="#e2ece3" />
-              <rect x="282" y="112" width="90" height="64" rx="10" fill="#e2ece3" />
-              <rect x="28" y="198" width="150" height="48" rx="10" fill="#e2ece3" />
-              <rect x="202" y="198" width="170" height="48" rx="10" fill="#e2ece3" />
-              <path d="M 0 156 Q 130 142, 225 168 T 400 152" fill="none" stroke="#bae6fd" stroke-width="11" stroke-linecap="round" />
-              <line x1="0" y1="99" x2="400" y2="99" stroke="#ffffff" stroke-width="7" />
-              <line x1="0" y1="187" x2="400" y2="187" stroke="#ffffff" stroke-width="6" />
-              <line x1="136" y1="0" x2="136" y2="270" stroke="#ffffff" stroke-width="7" />
-              <line x1="270" y1="0" x2="270" y2="270" stroke="#ffffff" stroke-width="6" />
-              <circle cx="136" cy="99" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
-              <circle cx="270" cy="99" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
-            </svg>
-            ${pinsHtml}
-          </div>
-
-          <div class="map-hud-top-left">
-            <span class="map-live-dot"></span>
-            <span>${esc(badgeText)} · 핀 ${points.length}개</span>
-          </div>
-
-          <div class="map-zoom-controls">
-            <button type="button" class="map-zoom-btn" onclick="zoomMap(0.2)" aria-label="확대">+</button>
-            <button type="button" class="map-zoom-btn" onclick="zoomMap(-0.2)" aria-label="축소">-</button>
-            <button type="button" class="map-zoom-btn" onclick="resetMap()" aria-label="초기화" style="font-size:10px;">1x</button>
-          </div>
-
-          <div class="map-bottom-hint">
-            <span id="mapScaleHudBadge" class="map-hint-badge">배율 ${Math.round(state.mapScale * 100)}% (${state.mapScale.toFixed(2)}x) · X:${Math.round(state.mapOffsetX)} Y:${Math.round(state.mapOffsetY)}</span>
-            <span class="map-hint-badge">드래그·휠·핀치 이동</span>
-          </div>
-        </div>
-      `;
-    }
-
-    /* =========================================================================
        9. 화면별 렌더러 (헤더 / 그룹 / 지도 / 상세 / 마이페이지 / 하단 3탭)
        ========================================================================= */
     function renderHeader() {
@@ -2031,7 +2483,8 @@
         header.innerHTML = `
           <div class="header-row">
             <div>
-              <h1 class="header-title">지도 보기</h1>
+              <span class="brand-tag">TRIPING MAP</span>
+              <h1 class="header-title">Triping 지도</h1>
               <p class="header-subtitle">전체 또는 그룹별 저장 장소를 지도에서 확인하세요</p>
             </div>
             <button type="button" class="btn-soft-blue"
@@ -2047,8 +2500,9 @@
         header.innerHTML = `
           <div class="header-row">
             <div>
-              <h1 class="header-title">마이페이지</h1>
-              <p class="header-subtitle">구글 계정 연동 · 카테고리 관리 · iOS 앱 안내</p>
+              <span class="brand-tag">TRIPING ACCOUNT</span>
+              <h1 class="header-title">Triping 마이페이지</h1>
+              <p class="header-subtitle">계정 연동 · 카테고리 관리 · iOS 홈 화면 안내</p>
             </div>
             <button type="button" class="btn-soft-blue" onclick="openCreateCategoryModal()">+ 카테고리</button>
           </div>
@@ -2083,7 +2537,8 @@
       header.innerHTML = `
         <div class="header-row">
           <div>
-            <h1 class="header-title">여행 저장 그룹</h1>
+            <span class="brand-tag">TRIPING</span>
+            <h1 class="header-title">Triping 저장 그룹</h1>
             <p class="header-subtitle">지명 자동 그룹 및 여행 그룹별 카테고리 맵</p>
           </div>
           <div style="display:flex;gap:6px;">
@@ -2116,12 +2571,12 @@
       const bannerHtml = `
         <div class="hero-banner">
           <div style="min-width:0;">
-            <div class="hero-kicker">${state.auth.isSignedIn ? 'GOOGLE ACCOUNT SYNCED' : 'LOCAL SAVED PLACES'}</div>
+            <div class="hero-kicker">${APP_NAME} · ${state.auth.isSignedIn ? 'ACCOUNT SYNCED' : 'LOCAL SAVED PLACES'}</div>
             <div class="hero-main-text">총 ${state.places.length}곳 · ${cities.length}개 지역</div>
-            <div class="hero-sub-text">${state.auth.isSignedIn ? `${acc.name} (${acc.email})` : '마이페이지에서 구글 계정 로그인 가능'}</div>
+            <div class="hero-sub-text">${state.auth.isSignedIn ? `${acc.name} (${acc.email})` : '마이페이지에서 Triping 계정 로그인 가능'}</div>
           </div>
           <button type="button" onclick="syncGoogleSavedPlaces()"
-            style="background:rgba(255,255,255,0.16);color:#ffffff;font-size:11px;font-weight:800;padding:8px 12px;border-radius:999px;flex-shrink:0;">
+            style="background:rgba(255,255,255,0.18);color:#ffffff;font-size:11px;font-weight:800;padding:8px 12px;border-radius:999px;flex-shrink:0;">
             가져오기
           </button>
         </div>
@@ -2248,7 +2703,7 @@
         `
       ].join('');
 
-      const mapHtml = renderInteractiveMap(
+      const mapHtml = renderInteractiveMapStage(
         filteredPlaces,
         selectedPlace ? selectedPlace.id : null,
         state.selectedCategoryFilter === '전체' ? groupTitle : `${groupTitle} · ${state.selectedCategoryFilter}`
@@ -2278,6 +2733,7 @@
                 </div>
                 <div style="font-size:16px;font-weight:800;margin-top:5px;color:#0f172a;">${esc(selectedPlace.title)}</div>
                 <div style="font-size:12px;color:#64748b;margin-top:2px;">${esc(selectedPlace.address)}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">위도 ${selectedPlace.lat} · 경도 ${selectedPlace.lng}</div>
                 ${selectedPlace.note ? `<div style="font-size:12px;color:#334155;margin-top:4px;">${esc(selectedPlace.note)}</div>` : ''}
               </div>
               <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;"
@@ -2351,7 +2807,7 @@
         ${selectedCardHtml}
         <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 2px;">
           <strong style="font-size:14px;color:#0f172a;">장소 목록 (${filteredPlaces.length})</strong>
-          <span style="font-size:11px;color:#64748b;">카테고리 변경 시 지도 핀 즉시 반영</span>
+          <span style="font-size:11px;color:#64748b;">마커·카드 탭으로 이동 및 선택</span>
         </div>
         ${listHtml || `
           <div class="place-card" style="text-align:center;padding:18px;">
@@ -2445,7 +2901,7 @@
         })
       ].join('');
 
-      const mapHtml = renderInteractiveMap(
+      const mapHtml = renderInteractiveMapStage(
         filteredPlaces,
         selectedPlace ? selectedPlace.id : null,
         state.selectedCategoryFilter === '전체'
@@ -2574,17 +3030,17 @@
         <div class="profile-card">
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="avatar-circle" style="background:${isSignedIn ? acc.avatarBg : '#94a3b8'};">
-              ${isSignedIn ? esc(acc.initials) : 'G'}
+              ${isSignedIn ? esc(acc.initials) : 'T'}
             </div>
             <div style="min-width:0;flex:1;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <strong style="font-size:16px;">${isSignedIn ? esc(acc.name) : '로그아웃 상태'}</strong>
                 <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${isSignedIn ? '#dcfce7' : '#fee2e2'};color:${isSignedIn ? '#15803d' : '#b91c1c'};">
-                  ${isSignedIn ? 'Google 계정 연결됨' : '미로그인'}
+                  ${isSignedIn ? 'Triping 계정 연결됨' : '미로그인'}
                 </span>
               </div>
               <div style="font-size:12px;color:#64748b;margin-top:2px;">
-                ${isSignedIn ? esc(acc.email) : '구글 계정으로 로그인해 저장 장소를 불러오세요'}
+                ${isSignedIn ? esc(acc.email) : 'Triping 계정으로 로그인해 저장 장소를 불러오세요'}
               </div>
               <div style="font-size:11px;color:#8e8e93;margin-top:3px;">
                 동기화 상태: ${esc(state.auth.lastSyncedAt)} · 보유 ${state.places.length}곳
@@ -2594,16 +3050,16 @@
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
             <button type="button" class="btn-primary" onclick="syncGoogleSavedPlaces()">
-              구글 계정 저장 장소 가져오기
+              저장 장소 가져오기
             </button>
             <button type="button" class="btn-secondary" onclick="toggleGoogleSignIn()">
-              ${isSignedIn ? '로그아웃' : 'Google 로그인'}
+              ${isSignedIn ? '로그아웃' : 'Triping 로그인'}
             </button>
           </div>
         </div>
 
         <div class="profile-card">
-          <strong style="display:block;font-size:14px;margin-bottom:8px;">Google 계정 전환</strong>
+          <strong style="display:block;font-size:14px;margin-bottom:8px;">Triping 프로필 전환</strong>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             ${Object.values(SAMPLE_ACCOUNTS).map(item => {
               const active = isSignedIn && state.auth.accountKey === item.key;
@@ -2633,11 +3089,11 @@
         </div>
 
         <div class="profile-card">
-          <strong style="display:block;font-size:14px;margin-bottom:6px;">📱 아이폰(iOS) 홈 화면에 앱으로 추가하기</strong>
+          <strong style="display:block;font-size:14px;margin-bottom:6px;">📱 아이폰(iOS) 홈 화면에 Triping 추가하기</strong>
           <p style="margin:0;font-size:12px;color:#475569;line-height:1.6;">
-            1. 아이폰 <strong>Safari</strong>에서 이 페이지를 엽니다.<br/>
+            1. 아이폰 <strong>Safari</strong>에서 <strong>Triping</strong> 웹주소를 엽니다.<br/>
             2. 하단 <strong>공유 버튼(↑)</strong>을 탭한 뒤 <strong>‘홈 화면에 추가’</strong>를 선택합니다.<br/>
-            3. 홈 화면에 추가된 <strong>TripPin</strong> 아이콘으로 앱처럼 바로 실행할 수 있습니다.
+            3. 홈 화면에 추가된 <strong>Triping</strong> 아이콘으로 앱처럼 바로 실행할 수 있습니다.
           </p>
         </div>
       `;
@@ -2682,28 +3138,45 @@
       try {
         renderHeader();
         const main = document.getElementById('mainContent');
+        let activeMapPlaces = null;
+        let activeSelectedId = state.selectedPlaceId;
+
         if (main) {
           if (state.bottomTab === 'mypage') {
+            destroyLeafletMap();
             main.innerHTML = renderMyPageScreen();
           } else if (state.bottomTab === 'map') {
             main.innerHTML = renderMapTabScreen();
+            const scopePlaces = getMapScopePlaces();
+            activeMapPlaces = state.selectedCategoryFilter === '전체'
+              ? scopePlaces
+              : scopePlaces.filter(p => p.category === state.selectedCategoryFilter);
           } else if (state.viewMode === 'detail') {
             main.innerHTML = renderGroupDetailScreen();
+            const groupPlaces = getCurrentDetailPlaces();
+            activeMapPlaces = state.selectedCategoryFilter === '전체'
+              ? groupPlaces
+              : groupPlaces.filter(p => p.category === state.selectedCategoryFilter);
           } else {
+            destroyLeafletMap();
             main.innerHTML = renderHomeListScreen();
           }
         }
+
         renderBottomNav();
-        if (state.bottomTab === 'map' || (state.bottomTab === 'groups' && state.viewMode === 'detail')) {
-          attachMapDragEvents();
+
+        if (activeMapPlaces) {
+          requestAnimationFrame(() => {
+            initOrSyncInteractiveMap(activeMapPlaces, activeSelectedId, 'tripingLeafletHost');
+          });
         }
       } catch (err) {
-        console.error('화면 렌더링 오류:', err);
+        console.error('Triping 화면 렌더링 오류:', err);
         const main = document.getElementById('mainContent');
         if (main) {
           main.innerHTML = `
             <div class="profile-card" style="text-align:center;padding:20px;">
-              <strong style="display:block;font-size:15px;margin-bottom:8px;">화면 표시 중 문제가 발생했습니다.</strong>
+              <strong style="display:block;font-size:15px;margin-bottom:8px;">Triping 화면 표시 중 문제가 발생했습니다.</strong>
               <button type="button" class="btn-primary" onclick="resetAndReload()">초기 상태로 복구</button>
             </div>
           `;
@@ -2717,6 +3190,7 @@
       } catch (e) {
         // 무시
       }
+      destroyLeafletMap();
       state = createDefaultState();
       persistState(state);
       renderApp();
@@ -2739,8 +3213,8 @@
         if (appleIconEl) appleIconEl.href = iconDataUrl;
 
         const manifestObj = {
-          name: 'TripPin · 아이폰 여행 장소 그룹 & 맵',
-          short_name: 'TripPin',
+          name: `${APP_NAME} · 아이폰 여행 장소 그룹 & 맵`,
+          short_name: APP_NAME,
           start_url: './',
           display: 'standalone',
           background_color: '#f2f2f7',
@@ -2759,7 +3233,7 @@
         const manifestLinkEl = document.getElementById('pwaManifestLink');
         if (manifestLinkEl) manifestLinkEl.href = manifestUrl;
       } catch (e) {
-        console.error('PWA 리소스 설정 오류:', e);
+        console.error('Triping PWA 리소스 설정 오류:', e);
       }
     }
 
